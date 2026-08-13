@@ -47,6 +47,21 @@ fn progress_bar(pct: f64) -> String {
     s
 }
 
+pub fn separator() -> String {
+    let width = terminal_size::terminal_size()
+        .map(|(w, _)| w.0 as usize)
+        .unwrap_or(80);
+    "═".repeat(width).bright_black().to_string()
+}
+
+pub fn action_box(title: &str, message: &str) -> String {
+    let mut lines = vec![format!("  {}", title.bold().cyan())];
+    for l in message.lines() {
+        lines.push(format!("  {}", l));
+    }
+    boxed(&lines)
+}
+
 pub fn streak_days(tasks: &[Task]) -> u32 {
     let mut days: Vec<NaiveDate> = tasks
         .iter()
@@ -116,8 +131,6 @@ fn header_box(data: &TodoData) -> String {
         .filter_map(|t| t.due_date.map(|d| (d, t.title.clone())))
         .min();
 
-    let mot = motivation(pct, total);
-
     let mut lines = vec![
         format!("  {}  T O D O   D A S H B O A R D", "🗂️"),
         String::new(),
@@ -153,9 +166,18 @@ fn header_box(data: &TodoData) -> String {
             title
         ));
     }
-    lines.push(String::new());
-    lines.push(format!("  {}", mot));
     boxed(&lines)
+}
+
+fn motivation_box(data: &TodoData) -> String {
+    let total = data.tasks.len();
+    let done = data.tasks.iter().filter(|t| t.completed).count();
+    let pct = if total == 0 {
+        0.0
+    } else {
+        done as f64 / total as f64 * 100.0
+    };
+    boxed(&[format!("  {}", motivation(pct, total))])
 }
 
 fn truncate(s: &str, max: usize) -> String {
@@ -217,18 +239,8 @@ fn task_row(t: &Task) -> String {
     )
 }
 
-fn task_box(tasks: &[&Task], filter: Option<&str>) -> String {
+fn task_box(tasks: &[&Task]) -> String {
     let mut lines: Vec<String> = Vec::new();
-
-    if let Some(f) = filter {
-        lines.push(format!(
-            "  {}  Résultats de recherche pour « {} » ({})",
-            "🔎",
-            f.cyan(),
-            tasks.len()
-        ));
-        lines.push(String::new());
-    }
 
     if tasks.is_empty() {
         lines.push(format!(
@@ -262,8 +274,6 @@ fn help_box() -> String {
         ("prio <id> <h|m|b>", "Changer la priorité"),
         ("due <id> <AAAA-MM-JJ>", "Fixer une échéance"),
         ("cat <id> <nom>", "Ajouter une catégorie"),
-        ("search <terme>", "Rechercher"),
-        ("all", "Montrer toutes les tâches"),
         ("sort <mode>", "Trier la liste (id, prio, date, status)"),
         ("export", "Exporter en Markdown"),
         ("name <nouveau>", "Changer ton nom"),
@@ -285,7 +295,6 @@ fn help_box() -> String {
 
 fn tip_box() -> String {
     let tips = [
-        "Astuce : « search » retrouve une tâche en un instant !",
         "Astuce : une échéance dépassée passe en rouge — priorise-la.",
         "Astuce : « sort date » te montre d'abord ce qui presse.",
         "Astuce : « export » crée un beau fichier Markdown partageable.",
@@ -297,11 +306,13 @@ fn tip_box() -> String {
     boxed(&[format!("  {}  {}", "💡", tip.bright_black())])
 }
 
-pub fn render(data: &TodoData, tasks: &[&Task], filter: Option<&str>) -> String {
+pub fn render(data: &TodoData, tasks: &[&Task]) -> String {
     let mut out = String::new();
     out.push_str(&header_box(data));
     out.push('\n');
-    out.push_str(&task_box(tasks, filter));
+    out.push_str(&task_box(tasks));
+    out.push('\n');
+    out.push_str(&motivation_box(data));
     out.push('\n');
     out.push_str(&help_box());
     out.push('\n');

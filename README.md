@@ -8,7 +8,6 @@ Une application de gestion de tâches **en ligne de commande**, écrite en Rust.
 - **Priorités** : haute, moyenne, basse (`prio`)
 - **Échéances** : dates limites avec alerte visuelle en cas de retard (`due`)
 - **Catégories** pour organiser tes tâches (`cat`)
-- **Recherche** dans les titres, catégories et ID (`search`)
 - **Tri** par ID, priorité, échéance ou statut (`sort`)
 - **Export** de ta liste en fichier Markdown (`export`)
 - **Série quotidienne** : chaque jour avec au moins une tâche terminée fait grandir ton streak
@@ -46,8 +45,6 @@ Au premier lancement, l'application te demande ton prénom. Tes tâches sont ens
 | `prio <id> <h\|m\|b>` | Changer la priorité |
 | `due <id> <AAAA-MM-JJ>` | Fixer une échéance |
 | `cat <id> <nom>` | Ajouter une catégorie |
-| `search <terme>` | Rechercher |
-| `all` | Afficher toutes les tâches |
 | `sort <mode>` | Trier (id, prio, date, status) |
 | `export` | Exporter en Markdown |
 | `name <nouveau>` | Changer ton nom |

@@ -88,17 +88,6 @@ fn parse_priority(s: &str) -> Option<Priority> {
     }
 }
 
-fn matches(t: &Task, f: &str) -> bool {
-    let f = f.to_lowercase();
-    t.title.to_lowercase().contains(&f)
-        || t.category
-            .as_deref()
-            .unwrap_or("")
-            .to_lowercase()
-            .contains(&f)
-        || format!("{}", t.id).contains(&f)
-}
-
 fn export_markdown(data: &TodoData) -> Result<String, String> {
     let mut md = String::new();
     md.push_str(&format!("# 🗂️  Tâches de {}\n\n", data.user_name));
@@ -136,19 +125,23 @@ fn export_markdown(data: &TodoData) -> Result<String, String> {
 fn main() {
     let mut data = load_data();
     let mut toast: Option<String> = None;
-    let mut filter: Option<String> = None;
+    let mut last_command: Option<String> = None;
 
     loop {
         ui::clear_screen();
+        println!("{}", ui::separator());
 
-        let visible: Vec<&Task> = match &filter {
-            Some(f) => data.tasks.iter().filter(|t| matches(t, f)).collect(),
-            None => data.tasks.iter().collect(),
-        };
-        print!("{}", ui::render(&data, &visible, filter.as_deref()));
         if let Some(msg) = &toast {
-            println!("\n  {}", msg);
+            let title = match &last_command {
+                Some(c) => format!("DERNIÈRE ACTION — « {} »", c),
+                None => "DERNIÈRE ACTION".to_string(),
+            };
+            println!("{}", ui::action_box(&title, msg));
+            println!();
         }
+
+        let visible: Vec<&Task> = data.tasks.iter().collect();
+        print!("{}", ui::render(&data, &visible));
 
         print!("\n  {} ", "todo>".bold().magenta());
         io::stdout().flush().unwrap();
@@ -167,6 +160,7 @@ fn main() {
         let mut parts = input.splitn(2, ' ');
         let command = parts.next().unwrap_or("").to_lowercase();
         let args = parts.next().unwrap_or("").trim();
+        last_command = Some(command.clone());
 
         match command.as_str() {
             "add" | "ajouter" | "a" => {
@@ -356,18 +350,6 @@ fn main() {
                 }
             }
 
-            "search" | "recherche" | "find" => {
-                if args.is_empty() {
-                    toast = Some("⚠️  Précise un terme : search <terme>".yellow().to_string());
-                } else {
-                    filter = Some(args.to_string());
-                }
-            }
-
-            "all" | "showall" | "tout" => {
-                filter = None;
-            }
-
             "sort" | "trier" => {
                 match args {
                     "id" => data.tasks.sort_by_key(|t| t.id),
@@ -398,7 +380,6 @@ fn main() {
                         toast = Some(
                             "⚠️  Mode inconnu : id | prio | date | status".yellow().to_string(),
                         );
-                        filter = None;
                         continue;
                     }
                 }
@@ -438,10 +419,6 @@ fn main() {
                     "❓  Commande inconnue. Tape « help » si besoin.".red().to_string(),
                 );
             }
-        }
-
-        if command != "search" {
-            filter = None;
         }
     }
 }
